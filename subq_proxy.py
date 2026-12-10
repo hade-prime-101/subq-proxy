@@ -20,6 +20,14 @@ class H(BaseHTTPRequestHandler):
             req["temperature"] = 1
             if str(req.get("reasoning_effort", "")).lower() == "none":
                 req["reasoning_effort"] = "low"
+            # SubQ burns tokens on reasoning before answering; enforce a floor
+            # so the final content always has room after reasoning.
+            try:
+                mt = int(req.get("max_tokens") or 0)
+            except (TypeError, ValueError):
+                mt = 0
+            if mt < 4096:
+                req["max_tokens"] = 4096
         newbody = json.dumps(req).encode()
         c = http.client.HTTPSConnection(UP_HOST, UP_PORT, timeout=300)
         hdrs = {k: v for k, v in self.headers.items()
